@@ -11,11 +11,11 @@ export default function StarRating({ rating = 5, totalStars = 5, onRatingChange 
         let icon;
 
         if (rating >= starValue) {
-          icon = <FaStar className="text-amber-400" size={size} />;
+          icon = <FaStar className="text-[#C88A32]" size={size} />;
         } else if (rating >= starValue - 0.5) {
-          icon = <FaStarHalfAlt className="text-amber-400" size={size} />;
+          icon = <FaStarHalfAlt className="text-[#C88A32]" size={size} />;
         } else {
-          icon = <FaRegStar className="text-slate-300" size={size} />;
+          icon = <FaRegStar className="text-[#D8D5CD]" size={size} />;
         }
 
         if (isInteractive) {
@@ -26,7 +26,7 @@ export default function StarRating({ rating = 5, totalStars = 5, onRatingChange 
               onClick={() => onRatingChange(starValue)}
               className="p-0.5 hover:scale-110 transition-transform focus:outline-none"
             >
-              <FaStar className={rating >= starValue ? 'text-amber-400' : 'text-slate-300'} size={size} />
+              <FaStar className={rating >= starValue ? 'text-[#C88A32]' : 'text-[#D8D5CD]'} size={size} />
             </button>
           );
         }

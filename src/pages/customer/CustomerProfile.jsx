@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateProfile, addNotification } from '../../redux/slices/authSlice.js';
+import { getAvatarUrl } from '../../api/api.js';
 import { FaUser, FaEnvelope, FaPhoneAlt, FaMapMarkerAlt, FaCamera, FaCheckCircle } from 'react-icons/fa';
 
 export default function CustomerProfile() {
@@ -8,13 +9,26 @@ export default function CustomerProfile() {
   const user = useSelector(state => state.auth.user);
 
   const [form, setForm] = useState({
-    name: user?.name || 'Antony George',
-    email: user?.email || 'antony@example.com',
-    phone: user?.phone || '+91 98765 11223',
-    city: user?.city || 'Kochi',
-    address: user?.address || 'Flat 402, Green Valley Apts, Kakkanad, Kochi',
-    avatar: user?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80'
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    city: user?.city || '',
+    address: user?.address || '',
+    avatar: user?.avatar || ''
   });
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        city: user.city || '',
+        address: user.address || '',
+        avatar: user.avatar || ''
+      });
+    }
+  }, [user]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -28,102 +42,115 @@ export default function CustomerProfile() {
   return (
     <div className="space-y-6 animate-fade-in max-w-2xl">
       <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Account Settings</span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Manage Profile</h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#748873]">Account Settings</span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#252525] mt-1">Manage Profile</h1>
+        <p className="text-xs sm:text-sm text-[#77746F] mt-1">
           Update your personal contact details, residential address, and profile photo.
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+      <div className="bg-white rounded-2xl border border-[#E8E6E0] p-6 sm:p-8 shadow-xs space-y-6">
         <form onSubmit={handleSubmit} className="space-y-5 text-xs sm:text-sm">
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
             <div className="relative">
-              <img
-                src={form.avatar}
-                alt={form.name}
-                className="w-20 h-20 rounded-2xl object-cover ring-2 ring-blue-500/20"
-              />
-              <span className="absolute bottom-0 right-0 p-1.5 rounded-lg bg-blue-600 text-white text-[10px] shadow-sm">
-                <FaCamera />
-              </span>
+              {form.avatar ? (
+                <img
+                  src={getAvatarUrl(form.avatar)}
+                  alt={form.name || "Customer"}
+                  className="w-20 h-20 rounded-2xl object-cover ring-1 ring-[#E8E6E0]"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                    if (e.currentTarget.nextElementSibling) {
+                      e.currentTarget.nextElementSibling.style.display = "flex";
+                    }
+                  }}
+                />
+              ) : null}
+              <div
+                className={`w-20 h-20 rounded-2xl bg-[#F1F4F0] text-[#748873] items-center justify-center font-bold text-2xl ring-1 ring-[#E8E6E0] ${
+                  form.avatar ? "hidden" : "flex"
+                }`}
+              >
+                {form.name?.charAt(0)?.toUpperCase() || "C"}
+              </div>
             </div>
             <div>
-              <p className="font-bold text-slate-900 text-sm">{form.name}</p>
-              <p className="text-xs text-slate-400">Customer Account</p>
+              <p className="font-bold text-[#252525] text-base">{form.name || "Customer"}</p>
+              <p className="text-xs text-[#748873] font-semibold capitalize">Customer Account</p>
+              <p className="text-xs text-[#77746F] mt-0.5">{form.email}</p>
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Avatar Image URL</label>
+            <label className="block font-medium text-[#252525] mb-1.5">Avatar Image URL</label>
             <input
               type="url"
               value={form.avatar}
               onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+              <label className="block font-medium text-[#252525] mb-1.5">Full Name</label>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+              <label className="block font-medium text-[#252525] mb-1.5">Email Address</label>
               <input
                 type="email"
                 required
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Phone Number</label>
+              <label className="block font-medium text-[#252525] mb-1.5">Phone Number</label>
               <input
                 type="tel"
                 required
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">City</label>
+              <label className="block font-medium text-[#252525] mb-1.5">City</label>
               <input
                 type="text"
                 required
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Primary Home Address</label>
+            <label className="block font-medium text-[#252525] mb-1.5">Primary Home Address</label>
             <textarea
               rows={3}
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] resize-none"
             ></textarea>
           </div>
 
           <button
             type="submit"
-            className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
+            className="px-6 py-2.5 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-medium text-xs sm:text-sm shadow-xs transition-all flex items-center gap-2"
           >
             <FaCheckCircle size={14} />
             <span>Save Changes</span>

@@ -10,9 +10,9 @@ export default function LoadingSpinner({ text = 'Loading...', size = 'md' }) {
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center animate-fade-in">
       <div
-        className={`${sizeClasses[size] || sizeClasses.md} rounded-full border-slate-200 border-t-blue-600 animate-spin mb-3`}
+        className={`${sizeClasses[size] || sizeClasses.md} rounded-full border-[#E8E6E0] border-t-[#748873] animate-spin mb-3`}
       ></div>
-      {text && <p className="text-sm font-medium text-slate-600">{text}</p>}
+      {text && <p className="text-sm font-medium text-[#77746F]">{text}</p>}
     </div>
   );
 }

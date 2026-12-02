@@ -28,29 +28,29 @@ export default function NotificationToast() {
         return (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border text-sm font-medium animate-fade-in transition-all ${
+            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-md border text-sm font-medium animate-fade-in transition-all ${
               isSuccess
-                ? 'bg-white border-emerald-200 text-slate-800'
+                ? 'bg-[#F0F6F2] border-[#C2DBC7] text-[#252525]'
                 : isError
-                ? 'bg-white border-rose-200 text-slate-800'
+                ? 'bg-[#FBF2F2] border-[#EFCFCF] text-[#252525]'
                 : isWarning
-                ? 'bg-white border-amber-200 text-slate-800'
-                : 'bg-white border-blue-200 text-slate-800'
+                ? 'bg-[#FAF6EE] border-[#EADBCA] text-[#252525]'
+                : 'bg-white border-[#E8E6E0] text-[#252525]'
             }`}
           >
             <div className="mt-0.5 shrink-0">
-              {isSuccess && <FaCheckCircle className="text-emerald-500" size={18} />}
-              {isError && <FaExclamationCircle className="text-rose-500" size={18} />}
-              {isWarning && <FaExclamationCircle className="text-amber-500" size={18} />}
-              {!isSuccess && !isError && !isWarning && <FaInfoCircle className="text-blue-500" size={18} />}
+              {isSuccess && <FaCheckCircle className="text-[#4F7355]" size={18} />}
+              {isError && <FaExclamationCircle className="text-[#9E3D3D]" size={18} />}
+              {isWarning && <FaExclamationCircle className="text-[#8C6420]" size={18} />}
+              {!isSuccess && !isError && !isWarning && <FaInfoCircle className="text-[#748873]" size={18} />}
             </div>
             <div className="flex-1">
-              <p className="text-slate-800 leading-snug">{item.message}</p>
-              <span className="text-[10px] text-slate-400 mt-1 block">{item.time}</span>
+              <p className="text-[#252525] leading-snug">{item.message}</p>
+              <span className="text-[10px] text-[#77746F] mt-1 block">{item.time}</span>
             </div>
             <button
               onClick={() => dispatch(removeNotification(item.id))}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-[#77746F] hover:text-[#252525] transition-colors"
             >
               <FaTimes size={14} />
             </button>

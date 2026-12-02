@@ -1,32 +1,34 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { INITIAL_BOOKINGS } from '../../data/dummyData.js';
 
+const initialBookingDraft = {
+  serviceId: '',
+  serviceName: '',
+  category: '',
+  providerId: '',
+  providerName: '',
+  providerPhone: '',
+  providerAvatar: '',
+  serviceCharge: 0,
+  platformFee: 49,
+  totalAmount: 49,
+  date: '',
+  time: '',
+  address: {
+    fullName: '',
+    phone: '',
+    house: '',
+    street: '',
+    city: '',
+    pincode: '',
+    notes: ''
+  }
+};
+
 const initialState = {
   bookings: INITIAL_BOOKINGS,
   activeFilter: 'All',
-  currentBookingDraft: {
-    serviceId: 'srv-1',
-    serviceName: 'Plumbing Service',
-    category: 'Plumbing',
-    providerId: 'prv-1',
-    providerName: 'Arun Kumar',
-    providerPhone: '+91 98765 43210',
-    providerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-    serviceCharge: 499,
-    platformFee: 49,
-    totalAmount: 548,
-    date: '',
-    time: '',
-    address: {
-      fullName: 'Antony George',
-      phone: '+91 98765 11223',
-      house: 'Flat 402, Green Valley Apts',
-      street: 'Kakkanad Infopark Road',
-      city: 'Kochi',
-      pincode: '682030',
-      notes: ''
-    }
-  },
+  currentBookingDraft: initialBookingDraft,
   lastCreatedBooking: null
 };
 
@@ -69,9 +71,9 @@ const bookingSlice = createSlice({
         providerName: draft.providerName,
         providerPhone: draft.providerPhone || '+91 98765 43210',
         providerAvatar: draft.providerAvatar,
-        customerName: draft.address.fullName || 'Antony George',
-        customerPhone: draft.address.phone || '+91 98765 11223',
-        customerEmail: 'antony@example.com',
+        customerName: draft.address?.fullName || 'Customer',
+        customerPhone: draft.address?.phone || '',
+        customerEmail: '',
         address: { ...draft.address },
         date: draft.date || 'Tomorrow',
         time: draft.time || '10:00 AM',

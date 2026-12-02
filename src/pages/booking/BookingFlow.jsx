@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
   updateBookingDraft,
   updateDraftAddress
 } from '../../redux/slices/bookingSlice.js';
-import { INITIAL_SERVICES, INITIAL_PROVIDERS, TIME_SLOTS } from '../../data/dummyData.js';
+import { TIME_SLOTS } from '../../data/dummyData.js';
+import { serviceAPI, providerAPI, getAvatarUrl } from '../../api/api.js';
 import {
   FaCheck,
   FaCalendarAlt,
@@ -20,58 +21,180 @@ import {
   FaCheckCircle
 } from 'react-icons/fa';
 
+// Provider Avatar with onError fallback to initials
+function ProviderAvatar({ avatar, name, size = "w-14 h-14", textSize = "text-lg" }) {
+  const [error, setError] = useState(false);
+  const initial = (name?.trim() || "P").charAt(0).toUpperCase();
+  const avatarUrl = avatar ? getAvatarUrl(avatar) : "";
+
+  if (avatarUrl && !error) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name || "Provider"}
+        onError={() => setError(true)}
+        className={`${size} rounded-full object-cover border border-[#E8E6E0] shrink-0 ring-1 ring-[#E8E6E0]`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${size} rounded-full bg-[#F1F4F0] text-[#748873] flex items-center justify-center font-bold ${textSize} ring-1 ring-[#E8E6E0] shrink-0`}
+    >
+      {initial}
+    </div>
+  );
+}
+
+// Experience formatter helper
+function formatExperience(exp) {
+  if (exp === undefined || exp === null || exp === "") return null;
+  const str = String(exp).trim();
+  if (!str) return null;
+  if (/year|yr/i.test(str)) return str;
+  return `${str} years experience`;
+}
+
 export default function BookingFlow() {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const draft = useSelector(state => state.bookings.currentBookingDraft);
-  const services = useSelector(state => state.services.services);
-
+  const currentUser = useSelector(state => state.auth.user);
+  const [services, setServices] = useState([]);
+  const [providers, setProviders] = useState([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [currentStep, setCurrentStep] = useState(1);
 
-  // Step 2 local states
-  const [selectedDate, setSelectedDate] = useState(draft.date || '2026-11-20');
-  const [selectedTime, setSelectedTime] = useState(draft.time || '10:00 AM');
+  // Track if service and provider were directly preselected from a provider card
+  const [isPreselected, setIsPreselected] = useState(
+    Boolean(location.state?.serviceId || (draft.serviceId && draft.providerId))
+  );
 
-  // Step 3 address local state
+  const today = new Date().toISOString().slice(0, 10);
+  const [selectedDate, setSelectedDate] = useState(draft.date || today);
+  const [selectedTime, setSelectedTime] = useState(draft.time || TIME_SLOTS[0]);
+
   const [addressForm, setAddressForm] = useState({
-    fullName: draft.address?.fullName || 'Antony George',
-    phone: draft.address?.phone || '+91 98765 11223',
-    house: draft.address?.house || 'Flat 402, Green Valley Apts',
-    street: draft.address?.street || 'Kakkanad Infopark Road',
-    city: draft.address?.city || 'Kochi',
-    pincode: draft.address?.pincode || '682030',
-    notes: draft.address?.notes || 'Please check the kitchen sink leakage under the counter.'
+    fullName: currentUser?.name || draft.address?.fullName || '',
+    phone: currentUser?.phone || draft.address?.phone || '',
+    house: draft.address?.house || '',
+    street: draft.address?.street || '',
+    city: currentUser?.city || draft.address?.city || '',
+    pincode: draft.address?.pincode || '',
+    notes: draft.address?.notes || ''
   });
 
-  // Step 1: Change service or provider
+  // Pre-fill address when logged-in customer info is loaded
+  useEffect(() => {
+    if (currentUser) {
+      setAddressForm((prev) => ({
+        fullName: prev.fullName || currentUser.name || draft.address?.fullName || '',
+        phone: prev.phone || currentUser.phone || draft.address?.phone || '',
+        house: prev.house || draft.address?.house || '',
+        street: prev.street || draft.address?.street || '',
+        city: prev.city || currentUser.city || draft.address?.city || '',
+        pincode: prev.pincode || draft.address?.pincode || '',
+        notes: prev.notes || draft.address?.notes || ''
+      }));
+    }
+  }, [currentUser, draft.address]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadBookingOptions() {
+      try {
+        setLoadingOptions(true);
+        setLoadError('');
+        const [serviceResponse, providerResponse] = await Promise.all([
+          serviceAPI.getAll(),
+          providerAPI.getAll()
+        ]);
+        if (!active) return;
+        const serviceList = serviceResponse.services || [];
+        const providerList = providerResponse.providers || [];
+        setServices(serviceList);
+        setProviders(providerList);
+
+        if (serviceList.length) {
+          const targetServiceId = location.state?.serviceId || draft.serviceId;
+          const targetProviderId = location.state?.providerId || draft.providerId;
+
+          const selectedService =
+            serviceList.find((item) => item._id === targetServiceId) ||
+            serviceList[0];
+          const selectedProvider =
+            providerList.find((item) => item._id === targetProviderId) ||
+            providerList[0];
+
+          if (location.state?.serviceId && location.state?.providerId) {
+            setIsPreselected(true);
+          }
+
+          dispatch(
+            updateBookingDraft({
+              serviceId: selectedService._id,
+              serviceName: selectedService.name,
+              category: selectedService.category,
+              duration: selectedService.duration || draft.duration || "45 - 60 mins",
+              serviceCharge: Number(selectedService.price || 0),
+              platformFee: 49,
+              totalAmount: Number(selectedService.price || 0) + 49,
+              ...(selectedProvider
+                ? {
+                    providerId: selectedProvider._id,
+                    providerName: selectedProvider.name,
+                    providerPhone: selectedProvider.phone || "",
+                    providerAvatar: selectedProvider.avatar || "",
+                    providerProfession:
+                      selectedProvider.profession ||
+                      selectedService.category ||
+                      "Professional",
+                    providerCity: selectedProvider.city || "",
+                    providerExperience: selectedProvider.experience || "",
+                  }
+                : {}),
+            })
+          );
+        }
+      } catch (error) {
+        if (active) setLoadError(error.message || 'Could not load services and providers.');
+      } finally {
+        if (active) setLoadingOptions(false);
+      }
+    }
+    loadBookingOptions();
+    return () => { active = false; };
+  }, []);
+
   const handleServiceChange = (serviceId) => {
-    const srv = services.find(s => s.id === serviceId) || services[0];
-    const prov = INITIAL_PROVIDERS.find(p => p.category === srv.category) || INITIAL_PROVIDERS[0];
+    const service = services.find(item => item._id === serviceId);
+    if (!service) return;
     dispatch(updateBookingDraft({
-      serviceId: srv.id,
-      serviceName: srv.name,
-      category: srv.category,
-      providerId: prov.id,
-      providerName: prov.name,
-      providerPhone: prov.phone,
-      providerAvatar: prov.avatar,
-      serviceCharge: srv.startingPrice,
-      totalAmount: srv.startingPrice + (draft.platformFee || 49)
+      serviceId: service._id,
+      serviceName: service.name,
+      category: service.category,
+      duration: service.duration || "45 - 60 mins",
+      serviceCharge: Number(service.price || 0),
+      platformFee: 49,
+      totalAmount: Number(service.price || 0) + 49
     }));
   };
 
   const handleProviderChange = (providerId) => {
-    const prov = INITIAL_PROVIDERS.find(p => p.id === providerId);
-    if (prov) {
-      dispatch(updateBookingDraft({
-        providerId: prov.id,
-        providerName: prov.name,
-        providerPhone: prov.phone,
-        providerAvatar: prov.avatar,
-        serviceCharge: prov.startingPrice,
-        totalAmount: prov.startingPrice + (draft.platformFee || 49)
-      }));
-    }
+    const provider = providers.find(item => item._id === providerId);
+    if (!provider) return;
+    dispatch(updateBookingDraft({
+      providerId: provider._id,
+      providerName: provider.name,
+      providerPhone: provider.phone || '',
+      providerAvatar: provider.avatar || '',
+      providerProfession: provider.profession || draft.category || 'Professional',
+      providerCity: provider.city || '',
+      providerExperience: provider.experience || ''
+    }));
   };
 
   // Step transitions
@@ -108,15 +231,15 @@ export default function BookingFlow() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Title */}
       <div className="text-center space-y-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Booking Wizard</span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Book Your Home Service</h1>
-        <p className="text-xs sm:text-sm text-slate-500">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#748873]">Booking Wizard</span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#252525]">Book Your Home Service</h1>
+        <p className="text-xs sm:text-sm text-[#77746F]">
           Complete the simple 4-step scheduling flow to confirm your professional technician.
         </p>
       </div>
 
       {/* Stepper Progress Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <div className="bg-white rounded-2xl border border-[#E8E6E0] p-4 shadow-xs">
         <div className="grid grid-cols-4 gap-2 text-center">
           {steps.map(step => {
             const isCompleted = currentStep > step.number;
@@ -127,19 +250,19 @@ export default function BookingFlow() {
                 key={step.number}
                 className={`flex flex-col sm:flex-row items-center justify-center gap-2 p-2 rounded-xl transition-all ${
                   isCurrent
-                    ? 'bg-blue-50 text-blue-700 font-bold'
+                    ? 'bg-[#F1F4F0] text-[#748873] font-bold'
                     : isCompleted
-                    ? 'text-emerald-700 font-semibold'
-                    : 'text-slate-400'
+                    ? 'text-[#4F7355] font-semibold'
+                    : 'text-[#77746F]'
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
                     isCompleted
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-[#4F7355] text-white'
                       : isCurrent
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-slate-200 text-slate-600'
+                      ? 'bg-[#748873] text-white'
+                      : 'bg-[#FAF9F6] text-[#77746F] border border-[#E8E6E0]'
                   }`}
                 >
                   {isCompleted ? <FaCheck size={10} /> : step.number}
@@ -152,80 +275,227 @@ export default function BookingFlow() {
       </div>
 
       {/* Step Content Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+      <div className="bg-white rounded-2xl border border-[#E8E6E0] p-6 sm:p-8 shadow-xs">
         {/* STEP 1: SELECT SERVICE & PROVIDER */}
         {currentStep === 1 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Step 1: Select Service & Professional</h2>
-              <p className="text-xs text-slate-500 mt-1">Review or adjust the service type and preferred technician.</p>
+              <h2 className="text-xl font-bold text-[#252525]">Step 1: Select Service & Professional</h2>
+              <p className="text-xs text-[#77746F] mt-1">
+                {isPreselected && draft.serviceId && draft.providerId
+                  ? "Your chosen service and verified technician are preselected below."
+                  : "Review or select the service type and preferred technician."}
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Service Select */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Choose Service</label>
-                <select
-                  value={draft.serviceId}
-                  onChange={(e) => handleServiceChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 text-slate-800 font-medium"
-                >
-                  {services.map(s => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} - ₹{s.startingPrice}
-                    </option>
-                  ))}
-                </select>
+            {loadingOptions && (
+              <div className="py-4 flex items-center gap-2 text-sm text-[#748873]">
+                <div className="w-4 h-4 border-2 border-[#748873] border-t-transparent rounded-full animate-spin" />
+                <span>Loading available services and verified professionals...</span>
               </div>
+            )}
+            {loadError && <p className="text-sm text-[#9E3D3D]">{loadError}</p>}
+            {!loadingOptions && services.length === 0 && (
+              <p className="text-sm text-[#9E3D3D]">No active services are available. Please contact the administrator.</p>
+            )}
+            {!loadingOptions && services.length > 0 && providers.length === 0 && (
+              <p className="text-sm text-[#8C6420]">No approved professionals are available yet. An administrator must approve a provider before booking.</p>
+            )}
 
-              {/* Provider Select */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Assigned Professional</label>
-                <select
-                  value={draft.providerId}
-                  onChange={(e) => handleProviderChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 text-slate-800 font-medium"
-                >
-                  {INITIAL_PROVIDERS.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.profession} - ₹{p.startingPrice})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            {isPreselected && draft.serviceId && draft.providerId ? (
+              /* COMPACT READ-ONLY SUMMARY CARD FOR PRESELECTED BOOKINGS */
+              <div className="border border-[#E8E6E0] bg-[#FAF9F6] rounded-2xl p-5 sm:p-7 space-y-6 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E6E0] pb-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#748873] bg-[#F1F4F0] border border-[#E8E6E0] px-2.5 py-1 rounded-lg">
+                      {draft.category || "Home Service"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#4F7355] bg-[#F0F6F2] border border-[#C2DBC7] px-2.5 py-0.5 rounded-lg">
+                      <FaShieldAlt size={10} />
+                      Verified Selection
+                    </span>
+                  </div>
 
-            {/* Selected Card preview */}
-            <div className="p-5 rounded-2xl bg-blue-50/60 border border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src={draft.providerAvatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80'}
-                  alt={draft.providerName}
-                  className="w-14 h-14 rounded-full object-cover ring-2 ring-blue-500/20"
-                />
-                <div>
-                  <h4 className="font-bold text-slate-900 text-base">{draft.serviceName}</h4>
-                  <p className="text-xs text-blue-700 font-semibold">Specialist: {draft.providerName}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">30-Day Service Guarantee included</p>
+                  {draft.duration && (
+                    <span className="text-xs text-[#77746F] flex items-center gap-1.5 font-medium">
+                      <FaClock className="text-[#77746F]" />
+                      Duration: {draft.duration}
+                    </span>
+                  )}
+                </div>
+
+                {/* Service & Provider Two-Column Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Service Details */}
+                  <div className="bg-white border border-[#E8E6E0] rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#77746F] block">
+                        Service Selected
+                      </span>
+                      <h3 className="text-lg font-bold text-[#252525] mt-1">
+                        {draft.serviceName}
+                      </h3>
+                      <p className="text-xs text-[#77746F] mt-1">
+                        Category: <span className="font-semibold text-[#252525]">{draft.category}</span>
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-[#E8E6E0] flex items-center gap-1.5 text-xs text-[#4F7355] font-medium">
+                      <FaCheckCircle className="shrink-0" />
+                      <span>30-Day FIXORA service warranty included</span>
+                    </div>
+                  </div>
+
+                  {/* Provider Card */}
+                  <div className="bg-white border border-[#E8E6E0] rounded-xl p-4 sm:p-5 flex items-center gap-4 shadow-xs">
+                    <ProviderAvatar
+                      avatar={draft.providerAvatar}
+                      name={draft.providerName}
+                      size="w-14 h-14"
+                      textSize="text-lg"
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#77746F] block">
+                        Assigned Professional
+                      </span>
+                      <h4 className="font-bold text-[#252525] text-base truncate mt-0.5">
+                        {draft.providerName}
+                      </h4>
+                      <p className="text-xs font-semibold text-[#748873] truncate">
+                        {draft.providerProfession || draft.category || "Professional"}
+                      </p>
+                      <div className="flex items-center gap-2 text-[11px] text-[#77746F] mt-1 flex-wrap">
+                        {draft.providerCity && (
+                          <span>{draft.providerCity}</span>
+                        )}
+                        {draft.providerCity && draft.providerExperience && (
+                          <span>•</span>
+                        )}
+                        {draft.providerExperience && (
+                          <span>{formatExperience(draft.providerExperience)}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Price Breakdown Banner */}
+                <div className="bg-white border border-[#E8E6E0] rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="text-xs text-[#77746F] block font-medium">
+                      Pricing Breakdown
+                    </span>
+                    <div className="flex items-center gap-2 text-xs sm:text-sm text-[#77746F] mt-1">
+                      <span>Visiting Fee: <strong className="text-[#252525]">₹{draft.serviceCharge}</strong></span>
+                      <span className="text-[#E8E6E0]">•</span>
+                      <span>Platform Fee: <strong className="text-[#252525]">₹{draft.platformFee || 49}</strong></span>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-xs text-[#77746F] block font-medium">Total Amount</span>
+                    <span className="text-2xl font-black text-[#748873]">
+                      ₹{Number(draft.serviceCharge || 0) + Number(draft.platformFee || 49)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsPreselected(false)}
+                    className="text-xs text-[#77746F] hover:text-[#748873] font-semibold underline transition-colors"
+                  >
+                    Change service or professional
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={loadingOptions || !draft.serviceId || !draft.providerId}
+                    onClick={handleContinueFromStep1}
+                    className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-bold text-sm shadow-xs transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <span>Continue to Date & Time</span>
+                    <FaArrowRight size={12} />
+                  </button>
                 </div>
               </div>
+            ) : (
+              /* GENERAL EDITABLE DROPDOWNS FLOW */
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Service Select */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#252525] mb-1.5">Choose Service</label>
+                    <select
+                      disabled={loadingOptions || services.length === 0}
+                      value={draft.serviceId || ''}
+                      onChange={(e) => handleServiceChange(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] text-sm bg-[#FAF9F6] text-[#252525] font-medium"
+                    >
+                      {services.map(service => (
+                        <option key={service._id} value={service._id}>
+                          {service.name} - ₹{service.price}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="text-left sm:text-right">
-                <span className="text-[11px] text-slate-400 block font-medium">Visiting Service Fee</span>
-                <span className="text-2xl font-extrabold text-slate-900">₹{draft.serviceCharge}</span>
+                  {/* Provider Select */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#252525] mb-1.5">Assigned Professional</label>
+                    <select
+                      disabled={loadingOptions || providers.length === 0}
+                      value={draft.providerId || ''}
+                      onChange={(e) => handleProviderChange(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] text-sm bg-[#FAF9F6] text-[#252525] font-medium"
+                    >
+                      {providers.map(provider => (
+                        <option key={provider._id} value={provider._id}>
+                          {provider.name} ({provider.profession || 'Service Professional'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Selected Card preview */}
+                <div className="p-5 rounded-2xl bg-[#FAF9F6] border border-[#E8E6E0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <ProviderAvatar
+                      avatar={draft.providerAvatar}
+                      name={draft.providerName}
+                      size="w-14 h-14"
+                      textSize="text-lg"
+                    />
+                    <div>
+                      <h4 className="font-bold text-[#252525] text-base">{draft.serviceName}</h4>
+                      <p className="text-xs text-[#748873] font-semibold">Specialist: {draft.providerName}</p>
+                      <p className="text-[11px] text-[#77746F] mt-0.5">30-Day Service Guarantee included</p>
+                    </div>
+                  </div>
+
+                  <div className="text-left sm:text-right">
+                    <span className="text-[11px] text-[#77746F] block font-medium">Visiting Service Fee</span>
+                    <span className="text-2xl font-extrabold text-[#252525]">₹{draft.serviceCharge}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-4 border-t border-[#E8E6E0]">
+                  <button
+                    type="button"
+                    disabled={loadingOptions || !draft.serviceId || !draft.providerId || services.length === 0 || providers.length === 0}
+                    onClick={handleContinueFromStep1}
+                    className="px-6 py-3 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-bold text-sm shadow-xs transition-all flex items-center gap-2 active:scale-[0.98]"
+                  >
+                    <span>Continue to Date & Time</span>
+                    <FaArrowRight size={12} />
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={handleContinueFromStep1}
-                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
-              >
-                <span>Continue to Date & Time</span>
-                <FaArrowRight size={12} />
-              </button>
-            </div>
+            )}
           </div>
         )}
 
@@ -233,30 +503,30 @@ export default function BookingFlow() {
         {currentStep === 2 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Step 2: Select Date and Time Slot</h2>
-              <p className="text-xs text-slate-500 mt-1">Pick a convenient day and arrival window for the service.</p>
+              <h2 className="text-xl font-bold text-[#252525]">Step 2: Select Date and Time Slot</h2>
+              <p className="text-xs text-[#77746F] mt-1">Pick a convenient day and arrival window for the service.</p>
             </div>
 
             <div className="space-y-4">
               {/* Date Input */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-[#252525] mb-1.5">
                   Preferred Date
                 </label>
                 <div className="relative max-w-sm">
                   <input
                     type="date"
                     value={selectedDate}
-                    min="2026-11-18"
+                    min={today}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] text-sm bg-[#FAF9F6] text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873]"
                   />
                 </div>
               </div>
 
               {/* Time Slots Grid */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-2">
+                <label className="block text-xs font-bold text-[#252525] mb-2">
                   Select Available Time Slot
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -269,11 +539,11 @@ export default function BookingFlow() {
                         onClick={() => setSelectedTime(slot)}
                         className={`py-3 px-4 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-2 ${
                           isSelected
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-[1.02]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                            ? 'bg-[#748873] text-white border-[#748873] shadow-xs scale-[1.02]'
+                            : 'bg-white text-[#252525] border-[#E8E6E0] hover:border-[#748873]/40 hover:bg-[#FAF9F6]'
                         }`}
                       >
-                        <FaClock size={12} className={isSelected ? 'text-blue-200' : 'text-slate-400'} />
+                        <FaClock size={12} className={isSelected ? 'text-[#FAF9F6]' : 'text-[#77746F]'} />
                         <span>{slot}</span>
                       </button>
                     );
@@ -282,19 +552,19 @@ export default function BookingFlow() {
               </div>
 
               {/* Selected slot indicator */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-                <FaCheckCircle className="text-emerald-500" />
+              <div className="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#E8E6E0] text-xs text-[#77746F] flex items-center gap-2">
+                <FaCheckCircle className="text-[#4F7355]" />
                 <span>
-                  Technician scheduled for: <strong>{selectedDate}</strong> at <strong>{selectedTime}</strong>.
+                  Technician scheduled for: <strong className="text-[#252525]">{selectedDate}</strong> at <strong className="text-[#252525]">{selectedTime}</strong>.
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-[#E8E6E0]">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl border border-[#E8E6E0] text-[#77746F] font-semibold text-xs hover:text-[#252525] hover:bg-[#FAF9F6] transition-colors flex items-center gap-1.5"
               >
                 <FaArrowLeft size={11} />
                 <span>Back</span>
@@ -303,7 +573,7 @@ export default function BookingFlow() {
               <button
                 type="button"
                 onClick={handleContinueFromStep2}
-                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-bold text-sm shadow-xs transition-all flex items-center gap-2 active:scale-[0.98]"
               >
                 <span>Continue to Service Address</span>
                 <FaArrowRight size={12} />
@@ -316,86 +586,86 @@ export default function BookingFlow() {
         {currentStep === 3 && (
           <form onSubmit={handleContinueFromStep3} className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Step 3: Service Address & Contact</h2>
-              <p className="text-xs text-slate-500 mt-1">Provide the exact location where repair work will be done.</p>
+              <h2 className="text-xl font-bold text-[#252525]">Step 3: Service Address & Contact</h2>
+              <p className="text-xs text-[#77746F] mt-1">Provide the exact location where repair work will be done.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+                <label className="block font-semibold text-[#252525] mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={addressForm.fullName}
                   onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
-                  placeholder="Antony George"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="Enter your full name"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Phone Number</label>
+                <label className="block font-semibold text-[#252525] mb-1">Phone Number</label>
                 <input
                   type="tel"
                   required
                   value={addressForm.phone}
                   onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })}
-                  placeholder="+91 98765 11223"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="Enter your phone number"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Flat / House / Building</label>
+                <label className="block font-semibold text-[#252525] mb-1">Flat / House / Building</label>
                 <input
                   type="text"
                   required
                   value={addressForm.house}
                   onChange={(e) => setAddressForm({ ...addressForm, house: e.target.value })}
-                  placeholder="e.g. Flat 402, Green Valley Apts"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="Flat / house / building"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Street / Landmark</label>
+                <label className="block font-semibold text-[#252525] mb-1">Street / Landmark</label>
                 <input
                   type="text"
                   required
                   value={addressForm.street}
                   onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
-                  placeholder="Kakkanad Infopark Road"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="Street / landmark"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">City</label>
+                <label className="block font-semibold text-[#252525] mb-1">City</label>
                 <input
                   type="text"
                   required
                   value={addressForm.city}
                   onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
-                  placeholder="Kochi"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="Your city"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Pincode</label>
+                <label className="block font-semibold text-[#252525] mb-1">Pincode</label>
                 <input
                   type="text"
                   required
                   value={addressForm.pincode}
                   onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })}
-                  placeholder="682030"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  placeholder="PIN code"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1 text-xs sm:text-sm">
+              <label className="block font-semibold text-[#252525] mb-1 text-xs sm:text-sm">
                 Additional Notes / Instructions for Fixer (Optional)
               </label>
               <textarea
@@ -403,15 +673,15 @@ export default function BookingFlow() {
                 value={addressForm.notes}
                 onChange={(e) => setAddressForm({ ...addressForm, notes: e.target.value })}
                 placeholder="e.g. Please check the kitchen sink leakage under the counter."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50 text-xs sm:text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/20 focus:border-[#748873] bg-[#FAF9F6] text-xs sm:text-sm text-[#252525] placeholder-[#A09D96]"
               ></textarea>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-[#E8E6E0]">
               <button
                 type="button"
                 onClick={() => setCurrentStep(2)}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl border border-[#E8E6E0] text-[#77746F] font-semibold text-xs hover:text-[#252525] hover:bg-[#FAF9F6] transition-colors flex items-center gap-1.5"
               >
                 <FaArrowLeft size={11} />
                 <span>Back</span>
@@ -419,7 +689,7 @@ export default function BookingFlow() {
 
               <button
                 type="submit"
-                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-bold text-sm shadow-xs transition-all flex items-center gap-2 active:scale-[0.98]"
               >
                 <span>Review Booking Summary</span>
                 <FaArrowRight size={12} />
@@ -432,48 +702,56 @@ export default function BookingFlow() {
         {currentStep === 4 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Step 4: Booking Summary</h2>
-              <p className="text-xs text-slate-500 mt-1">Verify details before proceeding to payment selection.</p>
+              <h2 className="text-xl font-bold text-[#252525]">Step 4: Booking Summary</h2>
+              <p className="text-xs text-[#77746F] mt-1">Verify details before proceeding to payment selection.</p>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl p-6 space-y-5 bg-slate-50/40">
+            <div className="border border-[#E8E6E0] rounded-2xl p-6 space-y-5 bg-[#FAF9F6]">
               {/* Service & Provider */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-[#E8E6E0]">
                 <div>
-                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Service</span>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">{draft.serviceName}</p>
-                  <p className="text-xs text-slate-500">{draft.category}</p>
+                  <span className="text-[11px] text-[#77746F] font-semibold uppercase tracking-wider block">Service</span>
+                  <p className="text-base font-bold text-[#252525] mt-0.5">{draft.serviceName}</p>
+                  <p className="text-xs text-[#77746F]">{draft.category}</p>
                 </div>
-                <div>
-                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Assigned Provider</span>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">{draft.providerName}</p>
-                  <p className="text-xs text-blue-600 font-medium">{draft.providerPhone}</p>
+                <div className="flex items-center gap-3.5">
+                  <ProviderAvatar
+                    avatar={draft.providerAvatar}
+                    name={draft.providerName}
+                    size="w-12 h-12"
+                    textSize="text-base"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-[11px] text-[#77746F] font-semibold uppercase tracking-wider block">Assigned Provider</span>
+                    <p className="text-base font-bold text-[#252525] mt-0.5 truncate">{draft.providerName}</p>
+                    <p className="text-xs text-[#748873] font-medium truncate">{draft.providerProfession || draft.providerPhone || "Verified Professional"}</p>
+                  </div>
                 </div>
               </div>
 
               {/* Date & Time */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-[#E8E6E0]">
                 <div>
-                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Date</span>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">{draft.date || selectedDate}</p>
+                  <span className="text-[11px] text-[#77746F] font-semibold uppercase tracking-wider block">Date</span>
+                  <p className="text-base font-bold text-[#252525] mt-0.5">{draft.date || selectedDate}</p>
                 </div>
                 <div>
-                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Time Slot</span>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">{draft.time || selectedTime}</p>
+                  <span className="text-[11px] text-[#77746F] font-semibold uppercase tracking-wider block">Time Slot</span>
+                  <p className="text-base font-bold text-[#252525] mt-0.5">{draft.time || selectedTime}</p>
                 </div>
               </div>
 
               {/* Address */}
-              <div className="pb-5 border-b border-slate-200">
-                <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Service Address</span>
-                <p className="text-sm font-semibold text-slate-800 mt-1">
+              <div className="pb-5 border-b border-[#E8E6E0]">
+                <span className="text-[11px] text-[#77746F] font-semibold uppercase tracking-wider block">Service Address</span>
+                <p className="text-sm font-semibold text-[#252525] mt-1">
                   {draft.address?.fullName} ({draft.address?.phone})
                 </p>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-xs text-[#77746F] mt-0.5">
                   {draft.address?.house}, {draft.address?.street}, {draft.address?.city} - {draft.address?.pincode}
                 </p>
                 {draft.address?.notes && (
-                  <p className="text-xs text-slate-500 mt-1.5 italic bg-white p-2.5 rounded-lg border border-slate-200">
+                  <p className="text-xs text-[#77746F] mt-1.5 italic bg-white p-2.5 rounded-lg border border-[#E8E6E0]">
                     "{draft.address?.notes}"
                   </p>
                 )}
@@ -481,26 +759,26 @@ export default function BookingFlow() {
 
               {/* Price Calculation breakdown */}
               <div className="space-y-2 text-xs sm:text-sm">
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-[#77746F]">
                   <span>Service Charge:</span>
-                  <span className="font-semibold text-slate-900">₹{draft.serviceCharge}</span>
+                  <span className="font-semibold text-[#252525]">₹{draft.serviceCharge}</span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-[#77746F]">
                   <span>Platform Fee:</span>
-                  <span className="font-semibold text-slate-900">₹{draft.platformFee || 49}</span>
+                  <span className="font-semibold text-[#252525]">₹{draft.platformFee || 49}</span>
                 </div>
-                <div className="flex justify-between text-base font-extrabold text-slate-900 pt-3 border-t border-slate-200">
+                <div className="flex justify-between text-base font-extrabold text-[#252525] pt-3 border-t border-[#E8E6E0]">
                   <span>Total Amount:</span>
-                  <span className="text-blue-600">₹{draft.serviceCharge + (draft.platformFee || 49)}</span>
+                  <span className="text-[#748873]">₹{Number(draft.serviceCharge || 0) + Number(draft.platformFee || 49)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-[#E8E6E0]">
               <button
                 type="button"
                 onClick={() => setCurrentStep(3)}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl border border-[#E8E6E0] text-[#77746F] font-semibold text-xs hover:text-[#252525] hover:bg-[#FAF9F6] transition-colors flex items-center gap-1.5"
               >
                 <FaArrowLeft size={11} />
                 <span>Back</span>
@@ -509,7 +787,7 @@ export default function BookingFlow() {
               <button
                 type="button"
                 onClick={handleProceedToPayment}
-                className="px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
+                className="px-7 py-3.5 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-bold text-sm shadow-xs transition-all flex items-center gap-2 active:scale-[0.98]"
               >
                 <span>Proceed to Payment</span>
                 <FaArrowRight size={12} />

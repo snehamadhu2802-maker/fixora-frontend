@@ -41,9 +41,9 @@ export default function Contact() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Need Assistance?</span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">We're Here to Help You</h1>
-        <p className="text-sm text-slate-500">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#748873]">Need Assistance?</span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#252525]">We're Here to Help You</h1>
+        <p className="text-sm text-[#77746F]">
           Have questions about bookings, provider onboarding, or payments? Contact our dedicated support team.
         </p>
       </div>
@@ -52,39 +52,39 @@ export default function Contact() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Contact Info */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6 shadow-xs">
-            <h3 className="font-bold text-slate-900 text-base">Contact Information</h3>
+          <div className="bg-white rounded-2xl border border-[#E8E6E0] p-6 space-y-6 shadow-xs">
+            <h3 className="font-bold text-[#252525] text-base">Contact Information</h3>
 
-            <div className="space-y-4 text-sm text-slate-600">
+            <div className="space-y-4 text-sm text-[#77746F]">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#F1F4F0] text-[#748873] flex items-center justify-center shrink-0">
                   <FaPhoneAlt size={14} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">Phone Support</p>
-                  <p className="text-xs text-slate-500">+91 98765 00000</p>
-                  <span className="text-[11px] text-emerald-600 font-medium">Mon - Sun (8:00 AM - 9:00 PM)</span>
+                  <p className="text-xs font-bold text-[#252525]">Phone Support</p>
+                  <p className="text-xs text-[#77746F]">+91 98765 00000</p>
+                  <span className="text-[11px] text-[#4F7355] font-medium">Mon - Sun (8:00 AM - 9:00 PM)</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#F1F4F0] text-[#748873] flex items-center justify-center shrink-0">
                   <FaEnvelope size={14} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">Email Address</p>
-                  <p className="text-xs text-slate-500">support@fixora.com</p>
-                  <span className="text-[11px] text-slate-400 font-medium">Responses within 2 business hours</span>
+                  <p className="text-xs font-bold text-[#252525]">Email Address</p>
+                  <p className="text-xs text-[#77746F]">support@fixora.com</p>
+                  <span className="text-[11px] text-[#77746F] font-medium">Responses within 2 business hours</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#F1F4F0] text-[#748873] flex items-center justify-center shrink-0">
                   <FaMapMarkerAlt size={14} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">HQ Address</p>
-                  <p className="text-xs text-slate-500 leading-snug">
+                  <p className="text-xs font-bold text-[#252525]">HQ Address</p>
+                  <p className="text-xs text-[#77746F] leading-snug">
                     FIXORA Technologies Pvt Ltd, Infopark Phase 2, Kakkanad, Kochi, Kerala - 682030
                   </p>
                 </div>
@@ -92,12 +92,12 @@ export default function Contact() {
             </div>
           </div>
 
-          <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-6 text-xs text-blue-900 space-y-2">
-            <h4 className="font-bold flex items-center gap-1.5 text-blue-800">
-              <FaCheckCircle className="text-blue-600" />
+          <div className="bg-[#F0F6F2] border border-[#C2DBC7] rounded-2xl p-6 text-xs text-[#2E4A33] space-y-2">
+            <h4 className="font-bold flex items-center gap-1.5 text-[#2E4A33]">
+              <FaCheckCircle className="text-[#748873]" />
               <span>Emergency Repair Helpline</span>
             </h4>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-[#77746F] leading-relaxed">
               Facing a critical water pipe burst or electrical short-circuit hazard? You can directly call our priority line for dispatch under 30 minutes.
             </p>
           </div>
@@ -105,12 +105,12 @@ export default function Contact() {
 
         {/* Right: Message Form */}
         <div className="lg:col-span-7">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
-            <h3 className="font-bold text-slate-900 text-lg">Send Us a Message</h3>
+          <div className="bg-white rounded-2xl border border-[#E8E6E0] p-6 sm:p-8 shadow-xs space-y-6">
+            <h3 className="font-bold text-[#252525] text-lg">Send Us a Message</h3>
 
             {submitted && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                <FaCheckCircle className="text-emerald-500 text-sm" />
+              <div className="p-4 rounded-xl bg-[#F0F6F2] border border-[#C2DBC7] text-[#4F7355] text-xs flex items-center gap-2">
+                <FaCheckCircle className="text-[#4F7355] text-sm" />
                 <span>Your query has been logged. Our executive will reach out shortly.</span>
               </div>
             )}
@@ -118,47 +118,47 @@ export default function Contact() {
             <form onSubmit={handleSubmit} className="space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Your Full Name</label>
+                  <label className="block font-medium text-[#252525] mb-1.5">Your Full Name</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="e.g. Antony George"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                  <label className="block font-medium text-[#252525] mb-1.5">Email Address</label>
                   <input
                     type="email"
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     placeholder="antony@example.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Phone Number</label>
+                  <label className="block font-medium text-[#252525] mb-1.5">Phone Number</label>
                   <input
                     type="tel"
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     placeholder="+91 98765 11223"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Subject</label>
+                  <label className="block font-medium text-[#252525] mb-1.5">Subject</label>
                   <select
                     value={form.subject}
                     onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50 text-slate-700"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525]"
                   >
                     <option value="General Query">General Query</option>
                     <option value="Booking Issue">Booking Issue</option>
@@ -169,20 +169,20 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Your Message</label>
+                <label className="block font-medium text-[#252525] mb-1.5">Your Message</label>
                 <textarea
                   rows={4}
                   required
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                   placeholder="How can we assist you with your home service?"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-slate-50/50"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E0] focus:outline-none focus:ring-2 focus:ring-[#748873]/15 focus:border-[#748873] bg-[#FAF9F6] text-[#252525] placeholder-[#A09D96] resize-none"
                 ></textarea>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors shadow-sm shadow-blue-500/20"
+                className="w-full py-3 rounded-xl bg-[#748873] hover:bg-[#5E705D] text-white font-medium text-sm transition-all shadow-xs"
               >
                 Send Message
               </button>
@@ -192,20 +192,20 @@ export default function Contact() {
       </div>
 
       {/* FAQ Accordion Section */}
-      <div className="bg-slate-50 rounded-3xl p-8 border border-slate-200 space-y-6">
+      <div className="bg-[#FAF9F6] rounded-2xl p-8 border border-[#E8E6E0] space-y-6">
         <div className="text-center max-w-xl mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900">Frequently Asked Questions</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">Quick answers to common questions about FIXORA.</p>
+          <h2 className="text-2xl font-bold text-[#252525]">Frequently Asked Questions</h2>
+          <p className="text-xs sm:text-sm text-[#77746F] mt-1">Quick answers to common questions about FIXORA.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
           {faqs.map((faq, idx) => (
-            <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
-              <h4 className="font-bold text-slate-900 text-sm flex items-start gap-2">
-                <FaQuestionCircle className="text-blue-600 shrink-0 mt-0.5" />
+            <div key={idx} className="bg-white p-5 rounded-2xl border border-[#E8E6E0] space-y-2 shadow-xs">
+              <h4 className="font-bold text-[#252525] text-sm flex items-start gap-2">
+                <FaQuestionCircle className="text-[#748873] shrink-0 mt-0.5" />
                 <span>{faq.q}</span>
               </h4>
-              <p className="text-xs text-slate-500 leading-relaxed pl-6">{faq.a}</p>
+              <p className="text-xs text-[#77746F] leading-relaxed pl-6">{faq.a}</p>
             </div>
           ))}
         </div>

@@ -33,6 +33,7 @@ import CustomerProfile from './pages/customer/CustomerProfile.jsx';
 import ProviderDashboard from './pages/provider/ProviderDashboard.jsx';
 import ProviderServices from './pages/provider/ProviderServices.jsx';
 import ProviderBookings from './pages/provider/ProviderBookings.jsx';
+import ProviderReviews from './pages/provider/ProviderReviews.jsx';
 import ProviderProfile from './pages/provider/ProviderProfile.jsx';
 
 // Admin pages
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/booking/payment" element={<PaymentPage />} />
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route path="/payment/failed" element={<PaymentFailed />} />
+
         </Route>
 
         {/* Customer Portal (Protected/Dashboard Layout) */}
@@ -91,6 +93,7 @@ export default function App() {
           <Route path="dashboard" element={<ProviderDashboard />} />
           <Route path="services" element={<ProviderServices />} />
           <Route path="bookings" element={<ProviderBookings />} />
+          <Route path="reviews" element={<ProviderReviews />} />
           <Route path="profile" element={<ProviderProfile />} />
         </Route>
 
